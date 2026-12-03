@@ -22,6 +22,10 @@ import (
 )
 
 func main() {
+	if len(os.Args) > 1 {
+		os.Args = append([]string{os.Args[0]}, filterLaunchArgs(os.Args[1:])...)
+	}
+
 	port := flag.Int("port", 8765, "本地 Web 服务监听端口")
 	noOpen := flag.Bool("no-open", false, "启动时不自动打开浏览器")
 	autoExit := flag.Bool("auto-exit", true, "关闭所有浏览器页面后自动退出程序")
@@ -152,4 +156,15 @@ func isExistingTodoServer(port int) bool {
 		return false
 	}
 	return strings.Contains(string(body), `"timezone"`)
+}
+
+func filterLaunchArgs(args []string) []string {
+	filtered := make([]string, 0, len(args))
+	for _, arg := range args {
+		if strings.HasPrefix(arg, "-psn_") {
+			continue
+		}
+		filtered = append(filtered, arg)
+	}
+	return filtered
 }

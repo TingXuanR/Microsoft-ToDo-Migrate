@@ -8,9 +8,8 @@ import (
 )
 
 func openBrowser(rawURL string) error {
-	bin := "xdg-open"
 	if runtime.GOOS == "darwin" {
-		bin = "open"
+		return exec.Command("/usr/bin/open", rawURL).Run()
 	}
-	return exec.Command(bin, rawURL).Start()
+	return exec.Command("xdg-open", rawURL).Start()
 }
