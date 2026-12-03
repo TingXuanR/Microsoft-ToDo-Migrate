@@ -13,12 +13,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Go
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
+          cache: false
 
       - name: Test
         run: |
@@ -31,21 +32,22 @@ jobs:
           CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w -H=windowsgui" -o dist/todo-migrate-windows-amd64.exe .
 
       - name: Upload Windows artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: windows-dist
           path: dist/todo-migrate-windows-amd64.exe
 
   build-macos:
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Go
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
+          cache: false
 
       - name: Test on Apple Silicon
         run: |
@@ -148,7 +150,7 @@ jobs:
           codesign --verify --deep --strict --verbose=2 "verify-unzip/${APP}"
 
       - name: Upload macOS artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: macos-dist
           path: dist/ToDo-Exporter-macOS-arm64.zip
@@ -158,18 +160,22 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
-      - name: Download build artifacts
-        uses: actions/download-artifact@v4
+      - name: Download Windows artifact
+        uses: actions/download-artifact@v8
         with:
-          path: artifacts
+          name: windows-dist
+          path: dist
+
+      - name: Download macOS artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: macos-dist
+          path: dist
 
       - name: Prepare release files
         run: |
-          mkdir -p dist
-          cp artifacts/windows-dist/todo-migrate-windows-amd64.exe dist/
-          cp artifacts/macos-dist/ToDo-Exporter-macOS-arm64.zip dist/
           cd dist
           sha256sum todo-migrate-windows-amd64.exe ToDo-Exporter-macOS-arm64.zip > checksums.txt
           cat checksums.txt
