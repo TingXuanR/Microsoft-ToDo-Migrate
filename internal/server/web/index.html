@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Microsoft To Do 导出工具</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-badge" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <path d="M3.5 8.2L6.6 11.2L12.5 4.8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <span class="brand-title">Microsoft To Do</span>
+        <span class="quiet-tag" data-i18n="brandTag">本地导出</span>
+      </div>
+
+      <div class="topbar-right">
+        <div class="lang-control">
+          <span class="lang-label" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+              <circle cx="8" cy="8" r="6.25" stroke="currentColor" stroke-width="1.3"/>
+              <ellipse cx="8" cy="8" rx="2.75" ry="6.25" stroke="currentColor" stroke-width="1.2"/>
+              <path d="M2 8h12" stroke="currentColor" stroke-width="1.2"/>
+            </svg>
+            <span>Language</span>
+          </span>
+          <div id="lang-switch" class="lang-switch" role="group" aria-label="Language">
+            <button type="button" class="lang-btn active" data-lang="zh">中</button>
+            <button type="button" class="lang-btn" data-lang="en">EN</button>
+          </div>
+        </div>
+
+        <div id="header-auth-bar" class="header-auth hidden">
+          <span id="header-tz-tag" class="quiet-tag"></span>
+          <span id="header-user-name" class="user-name"></span>
+          <button id="btn-open-guide" type="button" class="btn btn-ghost btn-icon" data-i18n-title="viewGuideTitle" data-i18n-aria="viewGuideTitle" title="查看图解指引" aria-label="查看图解指引">?</button>
+          <button id="btn-logout" type="button" class="btn btn-ghost btn-sm" data-i18n="signOut">退出</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Balanced Centered Landing Stage -->
+    <section id="auth-view" class="auth-stage">
+      <div class="auth-hero">
+        <h1 data-i18n="heroTitle">Microsoft To Do 导出工具</h1>
+        <p data-i18n="heroSubtitle">一键备份全部待办清单与子任务，支持导出 JSON、CSV 与 ZIP。</p>
+      </div>
+
+      <div class="card auth-shell">
+        <div class="guide-zone">
+          <div class="guide-strip">
+            <div class="guide-steps-row" data-i18n-aria="stepsAria" aria-label="步骤">
+              <span class="step-pill"><b>1</b><span data-i18n="step1">登录并点 Modify Permissions</span></span>
+              <span class="step-arrow" aria-hidden="true">→</span>
+              <span class="step-pill"><b>2</b><span data-i18n="step2">在 Tasks.Read 点 Consent</span></span>
+              <span class="step-arrow" aria-hidden="true">→</span>
+              <span class="step-pill"><b>3</b><span data-i18n="step3">切到 Access token 复制</span></span>
+            </div>
+
+            <a href="https://developer.microsoft.com/en-us/graph/graph-explorer?request=me/todo/lists&method=GET&version=v1.0&GraphUrl=https://graph.microsoft.com"
+               target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm" data-i18n="openGraphExplorer">打开 Graph Explorer ↗</a>
+          </div>
+
+          <button id="guide-preview-btn" type="button" class="guide-figure" data-i18n-title="clickToZoom" title="点击查看大图">
+            <img id="guide-preview-img" src="/guide.webp" alt="Graph Explorer 授权步骤图解" loading="eager">
+            <span class="guide-zoom-hint" data-i18n="clickToZoom">点击查看大图</span>
+          </button>
+        </div>
+
+        <div class="connect-zone">
+          <form id="token-form" class="connect-form">
+            <div class="connect-row">
+              <textarea id="manual-token-input" rows="2" data-i18n-placeholder="tokenPlaceholder" data-i18n-aria="tokenAria" placeholder="粘贴从 Graph Explorer 复制的 Access token..." aria-label="Access token"></textarea>
+              <button id="btn-token-connect" type="submit" class="btn btn-primary btn-connect" data-i18n="connect">连接账号</button>
+            </div>
+            <div class="connect-foot">
+              <label class="checkbox-label">
+                <input id="token-remember" type="checkbox">
+                <span data-i18n="rememberToken">记住登录</span>
+              </label>
+              <span class="quiet-meta" data-i18n="localOnlyNote">仅使用 Tasks.Read 只读权限 · 数据全程在本地处理</span>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- Workspace -->
+    <section id="workspace-view" class="workspace hidden">
+      <aside class="sidebar">
+        <div class="card sidebar-card">
+          <div class="sidebar-head">
+            <h2 class="sidebar-title" data-i18n="listsTitle">清单</h2>
+            <div class="sidebar-tools">
+              <button id="btn-select-all" type="button" class="link-btn" data-i18n="selectAll">全选</button>
+              <button id="btn-invert-select" type="button" class="link-btn" data-i18n="invertSelect">反选</button>
+              <button id="btn-refresh-lists" type="button" class="link-btn" data-i18n="refresh">刷新</button>
+            </div>
+          </div>
+
+          <p id="dedup-note" class="dedup-note hidden"></p>
+
+          <div id="lists-container" class="lists-scroll">
+            <p class="muted small" data-i18n="loading">加载中...</p>
+          </div>
+
+          <div class="sync-footer">
+            <div class="sync-meta">
+              <span id="selected-lists-hint" class="muted xsmall">0 已选</span>
+            </div>
+            <button id="btn-sync" type="button" class="btn btn-primary btn-block" data-i18n="syncTasks">拉取任务</button>
+            <button id="btn-sync-cancel" type="button" class="btn btn-secondary btn-block hidden" data-i18n="cancel">取消</button>
+
+            <div id="progress-panel" class="progress-panel hidden">
+              <div class="progress-track">
+                <div id="progress-bar" class="progress-fill" style="width: 0%"></div>
+              </div>
+              <p id="progress-text" class="muted xsmall"></p>
+              <p id="warnings-badge" class="warning-text xsmall hidden"></p>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <div class="main-col">
+        <!-- Compact Summary + Export Toolbar -->
+        <div class="card action-bar">
+          <div class="inline-stats" id="inline-stats">
+            <span><strong id="stat-lists">0</strong> <span data-i18n="statListsLabel">清单</span></span>
+            <span class="dot">·</span>
+            <span><strong id="stat-tasks">0</strong> <span data-i18n="statTasksLabel">任务</span></span>
+            <span class="dot">·</span>
+            <span><strong id="stat-active">0</strong> <span data-i18n="statActiveLabel">未完成</span></span>
+            <span class="dot">·</span>
+            <span><strong id="stat-completed">0</strong> <span data-i18n="statCompletedLabel">已完成</span></span>
+          </div>
+
+          <div class="export-controls">
+            <label class="checkbox-label compact">
+              <input id="export-include-completed" type="checkbox" checked>
+              <span data-i18n="includeCompleted">含已完成</span>
+            </label>
+            <div class="btn-group">
+              <button id="btn-export-json" type="button" class="btn btn-primary btn-sm" data-i18n-title="exportJsonTitle" title="导出完整结构化 JSON" disabled>JSON</button>
+              <button id="btn-export-csv" type="button" class="btn btn-secondary btn-sm" data-i18n-title="exportCsvTitle" title="导出 Excel 兼容 CSV (UTF-8 BOM)" disabled>CSV</button>
+              <button id="btn-export-zip" type="button" class="btn btn-secondary btn-sm" data-i18n-title="exportZipTitle" title="打包 JSON + 总 CSV + 分清单 CSV" disabled>ZIP</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Task Table Panel -->
+        <div id="table-panel" class="card table-card">
+          <div class="filter-bar">
+            <input id="filter-search" type="search" class="search-input" data-i18n-placeholder="searchPlaceholder" placeholder="搜索任务...">
+            <select id="filter-list" class="select-sm" data-i18n-aria="filterListAria" aria-label="按清单筛选">
+              <option value="all" data-i18n="allLists">全部清单</option>
+            </select>
+            <select id="filter-status" class="select-sm" data-i18n-aria="filterStatusAria" aria-label="按状态筛选">
+              <option value="all" data-i18n="allStatus">全部状态</option>
+              <option value="active" data-i18n="statusActive">未完成</option>
+              <option value="completed" data-i18n="statusCompleted">已完成</option>
+            </select>
+            <label class="toggle-chip">
+              <input id="filter-important" type="checkbox">
+              <span data-i18n="onlyImportant">★ 重要</span>
+            </label>
+            <label class="toggle-chip">
+              <input id="filter-due" type="checkbox">
+              <span data-i18n="hasDueDate">有截止</span>
+            </label>
+          </div>
+
+          <div id="empty-sync-box" class="empty-sync-box hidden">
+            <p class="muted" data-i18n="emptySyncPrompt">左侧已勾选全部清单，拉取后可在此预览或直接导出。</p>
+            <button id="btn-quick-sync" type="button" class="btn btn-primary btn-sm" data-i18n="quickSync">立即拉取任务</button>
+          </div>
+
+          <div id="table-wrap" class="table-wrap">
+            <table class="task-table">
+              <thead>
+                <tr>
+                  <th data-i18n="colList">清单</th>
+                  <th data-i18n="colTitle">标题</th>
+                  <th data-i18n="colStatus">状态</th>
+                  <th data-i18n="colImportance">重要</th>
+                  <th data-i18n="colDue">截止</th>
+                  <th data-i18n="colUpdated">更新</th>
+                </tr>
+              </thead>
+              <tbody id="tasks-tbody"></tbody>
+            </table>
+          </div>
+
+          <div id="pagination-bar" class="pagination-bar hidden">
+            <div class="pagination-left">
+              <span id="pagination-info" class="muted xsmall"></span>
+              <select id="page-size-select" class="select-xs" data-i18n-aria="pageSizeAria" aria-label="每页条数">
+                <option value="50" data-i18n="perPage50">50 / 页</option>
+                <option value="100" selected data-i18n="perPage100">100 / 页</option>
+                <option value="200" data-i18n="perPage200">200 / 页</option>
+              </select>
+            </div>
+            <div class="pagination-right">
+              <button id="btn-page-first" type="button" class="btn btn-ghost btn-xs" data-i18n-title="firstPage" title="首页">«</button>
+              <button id="btn-page-prev" type="button" class="btn btn-ghost btn-xs" data-i18n-title="prevPage" title="上一页">‹</button>
+              <div id="page-numbers" class="page-numbers"></div>
+              <button id="btn-page-next" type="button" class="btn btn-ghost btn-xs" data-i18n-title="nextPage" title="下一页">›</button>
+              <button id="btn-page-last" type="button" class="btn btn-ghost btn-xs" data-i18n-title="lastPage" title="尾页">»</button>
+              <form id="page-jump-form" class="page-jump-form">
+                <input id="page-jump-input" type="number" min="1" class="page-jump-input" data-i18n-aria="pageNumberAria" aria-label="页码">
+                <button id="btn-page-jump" type="submit" class="btn btn-secondary btn-xs" data-i18n="jumpBtn">跳转</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Task Detail Drawer -->
+  <div id="drawer-backdrop" class="backdrop hidden"></div>
+  <aside id="task-drawer" class="drawer hidden" data-i18n-aria="drawerAria" aria-label="任务详情">
+    <div class="drawer-header">
+      <div>
+        <span id="drawer-list-badge" class="pill pill-info"></span>
+        <h3 id="drawer-title" class="drawer-title"></h3>
+      </div>
+      <button id="btn-drawer-close" type="button" class="btn btn-ghost btn-sm" data-i18n-aria="closeAria" aria-label="关闭">✕</button>
+    </div>
+    <div id="drawer-body" class="drawer-body"></div>
+  </aside>
+
+  <!-- Guide Lightbox -->
+  <div id="lightbox-backdrop" class="backdrop hidden"></div>
+  <div id="image-lightbox" class="lightbox hidden" role="dialog" aria-modal="true" data-i18n-aria="lightboxAria" aria-label="Graph Explorer 图解">
+    <div class="lightbox-bar">
+      <span class="small" data-i18n="lightboxCaption">1. Modify Permissions → 2. Consent Tasks.Read → 3. 复制 Access token</span>
+      <button id="btn-lightbox-close" type="button" class="btn btn-ghost btn-sm" data-i18n-aria="closePreviewAria" aria-label="关闭预览">✕</button>
+    </div>
+    <img src="/guide.webp" alt="Graph Explorer 授权步骤图解">
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

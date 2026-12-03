@@ -1,0 +1,14 @@
+# Personal exported Microsoft To Do data (NEVER commit)
+microsoft-todo-*/
+microsoft-todo-*.json
+microsoft-todo-*.csv
+microsoft-todo-*.zip
+todo-full.json
+todo-all-tasks.csv
+lists/
+session.json
+SCR-*.png
+
+# Compiled binaries & release bundles
+todo-migrate.exe
+dist/
